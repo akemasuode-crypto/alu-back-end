@@ -1,37 +1,38 @@
 #!/usr/bin/python3
-"""Script that gets user data (Todo list) from API
-and then export the result to csv file. """
-
+"""
+Script that exports all employees' TODO list progress to JSON format.
+"""
 import json
 import requests
 
 
-def main():
-    """main function"""
-    todo_url = 'https://jsonplaceholder.typicode.com/todos'
+if __name__ == "__main__":
+    base_url = "https://jsonplaceholder.typicode.com"
 
-    response = requests.get(todo_url)
+    # Get all users
+    users_response = requests.get("{}/users".format(base_url))
+    users_data = users_response.json()
 
-    output = {}
+    # Get all todos
+    todos_response = requests.get("{}/todos".format(base_url))
+    todos_data = todos_response.json()
 
-    for todo in response.json():
-        user_id = todo.get('userId')
-        if user_id not in output.keys():
-            output[user_id] = []
-            user_url = 'https://jsonplaceholder.typicode.com/users/{}'.format(
-                user_id)
-            user_name = requests.get(user_url).json().get('username')
+    all_employees_data = {}
 
-        output[user_id].append(
-            {
-                "username": user_name,
-                "task": todo.get('title'),
-                "completed": todo.get('completed')
-            })
+    for user in users_data:
+        user_id = user.get("id")
+        username = user.get("username")
 
-    with open("todo_all_employees.json", 'w') as file:
-        json.dump(output, file)
+        user_tasks = []
+        for task in todos_data:
+            if task.get("userId") == user_id:
+                user_tasks.append({
+                    "username": username,
+                    "task": task.get("title"),
+                    "completed": task.get("completed")
+                })
 
+        all_employees_data[str(user_id)] = user_tasks
 
-if __name__ == '__main__':
-    main()
+    with open("todo_all_employees.json", "w") as jsonfile:
+        json.dump(all_employees_data, jsonfile)

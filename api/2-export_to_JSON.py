@@ -1,31 +1,38 @@
 #!/usr/bin/python3
-"""Export data to JSON"""
+"""
+Script that exports an employee's TODO list progress to JSON format.
+"""
 import json
 import requests
 import sys
 
 
 if __name__ == "__main__":
-    user_id = sys.argv[1]
+    employee_id = sys.argv[1]
+    base_url = "https://jsonplaceholder.typicode.com"
 
-    user = requests.get("https://jsonplaceholder.typicode.com/users/{}"
-                        .format(user_id)).json()
-    todos = requests.get("https://jsonplaceholder.typicode.com/todos"
-                         "?userId={}".format(user_id)).json()
+    # Get employee info
+    user_response = requests.get("{}/users/{}".format(base_url, employee_id))
+    user_data = user_response.json()
+    username = user_data.get("username")
 
-    username = user.get("username")
+    # Get all todos for this employee
+    todos_response = requests.get(
+        "{}/todos".format(base_url),
+        params={"userId": employee_id}
+    )
+    todos_data = todos_response.json()
 
-    task_list = []
-    for todo in todos:
-        task_dict = {
-            "task": todo.get("title"),
-            "completed": todo.get("completed"),
+    tasks_list = []
+    for task in todos_data:
+        tasks_list.append({
+            "task": task.get("title"),
+            "completed": task.get("completed"),
             "username": username
-        }
-        task_list.append(task_dict)
+        })
 
-    data = {user_id: task_list}
+    json_data = {employee_id: tasks_list}
 
-    filename = "{}.json".format(user_id)
-    with open(filename, 'w') as jsonfile:
-        json.dump(data, jsonfile)
+    json_filename = "{}.json".format(employee_id)
+    with open(json_filename, "w") as jsonfile:
+        json.dump(json_data, jsonfile)
