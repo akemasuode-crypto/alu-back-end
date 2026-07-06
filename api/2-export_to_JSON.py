@@ -3,25 +3,22 @@
 Script that exports an employee's TODO list progress to JSON format.
 """
 import json
-import requests
 import sys
+import urllib.request
 
 
 if __name__ == "__main__":
     employee_id = sys.argv[1]
     base_url = "https://jsonplaceholder.typicode.com"
 
-    # Get employee info
-    user_response = requests.get("{}/users/{}".format(base_url, employee_id))
-    user_data = user_response.json()
+    with urllib.request.urlopen(
+            "{}/users/{}".format(base_url, employee_id)) as response:
+        user_data = json.loads(response.read().decode())
     username = user_data.get("username")
 
-    # Get all todos for this employee
-    todos_response = requests.get(
-        "{}/todos".format(base_url),
-        params={"userId": employee_id}
-    )
-    todos_data = todos_response.json()
+    with urllib.request.urlopen(
+            "{}/todos?userId={}".format(base_url, employee_id)) as response:
+        todos_data = json.loads(response.read().decode())
 
     tasks_list = []
     for task in todos_data:
